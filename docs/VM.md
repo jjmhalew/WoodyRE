@@ -153,3 +153,32 @@ Nothing for the VM itself: every message id the 28 level scripts send is handled
 port"), the VM tick `0x4019c0` is called from the game frame `0x401ab0` and from `0x404822`, and the `0x02000000 | i`
 references are script variables (FORMAT_INS.md §5, CAMERA_SCRIPT.md), `0x01000000 | i` instances and `0x03000000 | i`
 volumes (EVENTS.md). What is still open lives in the engine classes the messages drive; see TODO.md.
+
+## 8. The 2007 engine (Strawberry Shortcake)
+
+*Strawberry Shortcake: The Sweet Dreams Game* (PC, Eko Software 2007, MSVC 6.0) runs on the same engine: the `Conflit`,
+`cut`, `MAX_DELAY` and `SetTypeInstance dans un delay INTERDIT` strings are the same. The differences below were reported
+by huckleberrypie and Tzeentchnet in [issue #6](https://github.com/jjmhalew/WoodyRE/issues/6), who checked their VM's
+message stream against the original on all 15 playable levels. **They are not verified against `Strawberry.exe` from
+this side**; the Woody column is.
+
+| | Woody (2001) | Strawberry (2007, reported) |
+|---|---|---|
+| compiler version (`Conflit` check) | 6 | 6, check identical |
+| opcodes | 63 (0..62, op ≥ 63 stops the run) | 65; op 64 = `SENDNOW` (message to the router at once instead of the queue); op 63 not described yet |
+| handler addresses | §3 | up to `SEND`: Woody's address + `0x56d0` |
+| init | two passes, pass-1 messages discarded (§2) | two passes (unchanged) |
+| new DURING entry | appended at the tail (`0x4440e0`) | inserted at the head |
+| wake list | deduped by frame stamp, run from the end, unsorted (`0x442269`) | qsorted, run from the highest object id down |
+| RNG | one CRT `rand()` stream shared with the engine, never reseeded: no `srand` in the exe (RANDOM.md) | `srand(1)` at every level load; engine `rand()` calls between ticks still shift `RANDOM` |
+| player instance | whichever instance gets `SetTypeInstance` 1/2/3/18/19 | type 1 only |
+| message ids | MESSAGES.md | renumbered; only the shape of the catalogue carries over |
+
+Animation, reported in the same issue: 2007 adds external mocap clips (`Mocap*.ani`); their mapping into model space is a
+mirror (det −1) combined with the **conjugated** quaternion, the same conjugation Woody applies to `.ins` track keys
+(`0x440370`). The mocap slerp takes the short arc; Woody's `.ins` slerp `0x440a80` has no sign flip and can take the long
+one.
+
+Other Eko titles on this engine: `Strawberry.exe` reads a copy-pasted `Uninstall\Garfield Saving Arlene` key, and both games'
+`Setup.dll` read `HKCU\Software\Eko Software\The Gift` (Woody: SETUP.md, a `Language` value nothing reads), so the
+installer code goes back to *The Gift*.
